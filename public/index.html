@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Parkir - Dashboard & API Workbench</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    pre.receipt {
+      font-family: 'Courier New', Courier, monospace;
+      background-color: #fffef0;
+      border: 1px dashed #d1c7a7;
+      color: #333;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-indigo-700 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <i class="fa-solid fa-square-parking text-3xl text-amber-300"></i>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Sistem Manajemen Parkir (Backend API)</h1>
+          <p class="text-xs text-indigo-200">Sesuai Activity Diagram (Customer, Petugas, Sistem, Admin, Owner)</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3 text-sm">
+        <span id="authStatusBadge" class="bg-indigo-900 text-indigo-200 px-3 py-1 rounded-full text-xs font-semibold">
+          Belum Login
+        </span>
+        <button onclick="openLoginModal()" id="btnLogin" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold px-4 py-1.5 rounded-lg text-xs transition">
+          <i class="fa-solid fa-right-to-bracket mr-1"></i> Login Cepat
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- Quick Role Switcher -->
+    <div class="bg-white rounded-xl shadow-sm p-4 mb-6 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-2 text-sm font-medium text-slate-600">
+        <i class="fa-solid fa-user-gear text-indigo-600"></i>
+        <span>Pilih Akun Demo:</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="quickLogin('petugas1')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">
+          <i class="fa-solid fa-id-badge mr-1"></i> Petugas Masuk (petugas1)
+        </button>
+        <button onclick="quickLogin('petugas2')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200">
+          <i class="fa-solid fa-id-badge mr-1"></i> Petugas Keluar (petugas2)
+        </button>
+        <button onclick="quickLogin('admin')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200">
+          <i class="fa-solid fa-shield-halved mr-1"></i> Admin (admin)
+        </button>
+        <button onclick="quickLogin('owner')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200">
+          <i class="fa-solid fa-crown mr-1"></i> Owner (owner)
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex border-b border-slate-200 mb-6 space-x-4 overflow-x-auto">
+      <button onclick="switchTab('sim')" id="tab-sim" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-indigo-600 text-indigo-600 flex items-center">
+        <i class="fa-solid fa-car-side mr-2"></i> Simulasi Activity Diagram
+      </button>
+      <button onclick="switchTab('slots')" id="tab-slots" class="py-2.5 px-4 font-semibold text-sm text-slate-500 hover:text-slate-800 flex items-center">
+        <i class="fa-solid fa-chart-pie mr-2"></i> Ketersediaan Slot Parkir (Live)
+      </button>
+      <button onclick="switchTab('owner')" id="tab-owner" class="py-2.5 px-4 font-semibold text-sm text-slate-500 hover:text-slate-800 flex items-center">
+        <i class="fa-solid fa-chart-line mr-2"></i> Owner Dashboard
+      </button>
+      <button onclick="switchTab('admin')" id="tab-admin" class="py-2.5 px-4 font-semibold text-sm text-slate-500 hover:text-slate-800 flex items-center">
+        <i class="fa-solid fa-sliders mr-2"></i> Admin Kelola Data
+      </button>
+      <button onclick="switchTab('docs')" id="tab-docs" class="py-2.5 px-4 font-semibold text-sm text-slate-500 hover:text-slate-800 flex items-center">
+        <i class="fa-solid fa-book-bookmark mr-2"></i> Dokumentasi Endpoint API
+      </button>
+    </div>
+
+    <!-- TAB 1: SIMULASI ACTIVITY DIAGRAM -->
+    <div id="content-sim" class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- Kiri: Kendaraan Masuk (Entry) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="flex items-center space-x-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm">1</span>
+              <h2 class="font-bold text-slate-800">Gate Masuk & Cetak Karcis</h2>
+            </div>
+            <span class="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-500">Peran: Petugas & Customer</span>
+          </div>
+
+          <form id="formEntry" onsubmit="handleEntry(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Polisi (Plat Kendaraan)</label>
+              <input type="text" id="entryPlate" placeholder="Contoh: B 1234 ABC" required class="w-full text-sm uppercase px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kendaraan</label>
+              <select id="entryType" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+                <option value="MOTOR">Motor (Rp 2.000 / awal, Rp 1.000 / jam)</option>
+                <option value="MOBIL" selected>Mobil (Rp 5.000 / awal, Rp 3.000 / jam)</option>
+                <option value="TRUK">Truk / Bus (Rp 10.000 / awal, Rp 5.000 / jam)</option>
+                <option value="SEPEDA">Sepeda (Rp 1.000 / awal, Rp 500 / jam)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Gate Masuk</label>
+                <input type="text" id="entryGate" value="Gate Masuk 1" class="w-full text-sm px-3 py-2 border rounded-lg bg-slate-50">
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+                  <i class="fa-solid fa-ticket mr-1"></i> Catat & Buka Gate
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Hasil Karcis Masuk -->
+          <div id="entryResult" class="mt-4 hidden">
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Simulasi Karcis Thermal:</h3>
+            <pre id="entryReceiptText" class="receipt rounded"></pre>
+          </div>
+        </div>
+
+        <!-- Kanan: Kendaraan Keluar & Bayar (Exit) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="flex items-center space-x-2">
+              <span class="w-7 h-7 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm">2</span>
+              <h2 class="font-bold text-slate-800">Gate Keluar & Pembayaran</h2>
+            </div>
+            <span class="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-500">Peran: Petugas & Customer</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Karcis / Tiket</label>
+              <div class="flex space-x-2">
+                <input type="text" id="exitTicket" placeholder="PKR-20261123-..." class="flex-1 text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 outline-none">
+                <button onclick="checkExitTicket()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+                  <i class="fa-solid fa-magnifying-glass mr-1"></i> Periksa Biaya
+                </button>
+              </div>
+            </div>
+
+            <!-- Detail Perhitungan Biaya -->
+            <div id="feeBox" class="bg-slate-50 border border-slate-200 rounded-lg p-3 hidden space-y-2 text-sm">
+              <div class="flex justify-between text-xs text-slate-500">
+                <span>Waktu Masuk: <b id="lblEntryTime" class="text-slate-700"></b></span>
+                <span>Durasi: <b id="lblDuration" class="text-slate-700"></b></span>
+              </div>
+              <div class="flex justify-between items-center text-base font-bold text-indigo-900 border-t border-slate-200 pt-2">
+                <span>Total Biaya Parkir:</span>
+                <span id="lblTotalCost" class="text-lg text-emerald-600">Rp 0</span>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200 grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Bayar</label>
+                  <select id="payMethod" class="w-full text-xs px-2.5 py-1.5 border rounded-lg">
+                    <option value="QRIS">QRIS</option>
+                    <option value="CASH" selected>CASH (Tunai)</option>
+                    <option value="CARD">Kartu Debit/Kredit</option>
+                    <option value="EMONEY">E-Money</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Uang Diterima (Rp)</label>
+                  <input type="number" id="payAmount" class="w-full text-xs px-2.5 py-1.5 border rounded-lg">
+                </div>
+              </div>
+
+              <button onclick="confirmExitPayment()" class="w-full mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg text-xs transition">
+                <i class="fa-solid fa-money-bill-wave mr-1"></i> Konfirmasi Bayar & Buka Gate Keluar
+              </button>
+            </div>
+
+            <!-- Struk Keluar -->
+            <div id="exitResult" class="mt-4 hidden">
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Simulasi Struk Pembayaran:</h3>
+              <pre id="exitReceiptText" class="receipt rounded"></pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Kendaraan Aktif di Dalam -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
+            <h3 class="font-bold text-slate-800">Daftar Kendaraan Sedang Parkir (Real-Time)</h3>
+          </div>
+          <button onclick="loadActiveParked()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b">
+              <tr>
+                <th class="py-2.5 px-3">No. Tiket</th>
+                <th class="py-2.5 px-3">Plat Nomor</th>
+                <th class="py-2.5 px-3">Jenis</th>
+                <th class="py-2.5 px-3">Area</th>
+                <th class="py-2.5 px-3">Waktu Masuk</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tblActiveParked" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="text-center py-4 text-slate-400">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: KETERSEDIAAN SLOT -->
+    <div id="content-slots" class="hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-800">Status Slot Parkir Real-Time (Display Publik)</h2>
+            <p class="text-xs text-slate-500">Menampilkan kapasitas, slot terisi, dan slot tersedia di tiap area</p>
+          </div>
+          <button onclick="loadPublicSlots()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-semibold">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
+          </button>
+        </div>
+
+        <div id="slotCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Cards injected via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: OWNER DASHBOARD -->
+    <div id="content-owner" class="hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <h2 class="font-bold text-slate-800 mb-1">Dashboard Eksekutif (Owner)</h2>
+        <p class="text-xs text-slate-500 mb-4">Monitoring pendapatan dan tren okupansi parkir</p>
+
+        <!-- Metrics Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
+            <div class="text-xs font-semibold text-emerald-700">Pendapatan Hari Ini</div>
+            <div id="ownerTodayRev" class="text-2xl font-bold text-emerald-900 mt-1">Rp 0</div>
+            <div id="ownerTodayVeh" class="text-xs text-emerald-600 mt-1">0 Kendaraan</div>
+          </div>
+          <div class="bg-blue-50 border border-blue-100 rounded-xl p-4">
+            <div class="text-xs font-semibold text-blue-700">Pendapatan Bulan Ini</div>
+            <div id="ownerMonthRev" class="text-2xl font-bold text-blue-900 mt-1">Rp 0</div>
+            <div id="ownerMonthVeh" class="text-xs text-blue-600 mt-1">0 Kendaraan</div>
+          </div>
+          <div class="bg-purple-50 border border-purple-100 rounded-xl p-4">
+            <div class="text-xs font-semibold text-purple-700">Kendaraan di Dalam</div>
+            <div id="ownerParkedCount" class="text-2xl font-bold text-purple-900 mt-1">0</div>
+            <div class="text-xs text-purple-600 mt-1">Status: Aktif</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-100 rounded-xl p-4">
+            <div class="text-xs font-semibold text-amber-700">Tingkat Okupansi Total</div>
+            <div id="ownerOccupancyPct" class="text-2xl font-bold text-amber-900 mt-1">0%</div>
+            <div id="ownerCapacityInfo" class="text-xs text-amber-600 mt-1">0 / 0 Slot</div>
+          </div>
+        </div>
+
+        <!-- 7 Days Trend -->
+        <div>
+          <h3 class="text-sm font-bold text-slate-700 mb-3">Tren 7 Hari Terakhir</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-500 uppercase border-b">
+                <tr>
+                  <th class="py-2 px-3">Tanggal</th>
+                  <th class="py-2 px-3">Jumlah Kendaraan</th>
+                  <th class="py-2 px-3">Total Pendapatan</th>
+                </tr>
+              </thead>
+              <tbody id="tblTrend7Days" class="divide-y divide-slate-100">
+                <tr><td colspan="3" class="text-center py-4 text-slate-400">Belum ada data</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 4: ADMIN KELOLA DATA -->
+    <div id="content-admin" class="hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <h2 class="font-bold text-slate-800 mb-1">Administrasi Sistem (Admin)</h2>
+        <p class="text-xs text-slate-500 mb-4">Pengelolaan Petugas, Tarif Parkir, dan Rekap Laporan</p>
+
+        <!-- Sub Tabs -->
+        <div class="flex space-x-2 border-b border-slate-200 mb-4 pb-2 text-xs font-semibold">
+          <button onclick="switchAdminSubTab('tariffs')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700">Kelola Tarif</button>
+          <button onclick="switchAdminSubTab('users')" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-slate-600">Kelola Petugas</button>
+          <button onclick="switchAdminSubTab('reports')" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-slate-600">Rekap Laporan</button>
+        </div>
+
+        <div id="adminSubContent">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: DOKUMENTASI API -->
+    <div id="content-docs" class="hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <h2 class="font-bold text-slate-800 mb-1">Daftar Endpoint RESTful API</h2>
+        <p class="text-xs text-slate-500 mb-4">Gunakan header <code class="bg-slate-100 px-1 py-0.5 rounded text-indigo-600">Authorization: Bearer &lt;token&gt;</code> untuk endpoint yang diproteksi.</p>
+
+        <div class="space-y-4 text-xs font-mono">
+          <!-- Auth -->
+          <div class="border rounded-lg p-3">
+            <span class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold mr-2">POST</span>
+            <span class="font-bold text-slate-800">/api/auth/login</span>
+            <span class="text-slate-500 ml-2">(Public) Login pengguna (Admin, Petugas, Owner)</span>
+          </div>
+          <!-- Petugas -->
+          <div class="border rounded-lg p-3">
+            <span class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold mr-2">POST</span>
+            <span class="font-bold text-slate-800">/api/petugas/entry</span>
+            <span class="text-slate-500 ml-2">(Petugas) Catat kendaraan masuk, alokasi slot, buka gate</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold mr-2">POST</span>
+            <span class="font-bold text-slate-800">/api/petugas/check-ticket</span>
+            <span class="text-slate-500 ml-2">(Petugas) Periksa nomor karcis & hitung biaya real-time</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold mr-2">POST</span>
+            <span class="font-bold text-slate-800">/api/petugas/confirm-payment</span>
+            <span class="text-slate-500 ml-2">(Petugas) Konfirmasi pembayaran, kosongkan slot, buka gate keluar</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/petugas/active</span>
+            <span class="text-slate-500 ml-2">(Petugas) Ambil daftar kendaraan yang sedang parkir saat ini</span>
+          </div>
+          <!-- Public -->
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/public/slots</span>
+            <span class="text-slate-500 ml-2">(Public) Ketersediaan slot parkir realtime per area</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/public/tariffs</span>
+            <span class="text-slate-500 ml-2">(Public) Informasi tarif parkir yang berlaku</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/public/ticket/:ticketNumber</span>
+            <span class="text-slate-500 ml-2">(Public) Cek status dan akumulasi biaya karcis oleh customer</span>
+          </div>
+          <!-- Owner -->
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/owner/overview</span>
+            <span class="text-slate-500 ml-2">(Owner) Ringkasan metrik omset hari ini, bulan ini, & okupansi</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/owner/revenue</span>
+            <span class="text-slate-500 ml-2">(Owner) Analitik pendapatan per jenis kendaraan & metode bayar</span>
+          </div>
+          <!-- Admin -->
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/admin/users</span>
+            <span class="text-slate-500 ml-2">(Admin) CRUD Pengguna & Petugas</span>
+          </div>
+          <div class="border rounded-lg p-3">
+            <span class="bg-blue-600 text-white px-2 py-0.5 rounded font-bold mr-2">GET</span>
+            <span class="font-bold text-slate-800">/api/admin/report</span>
+            <span class="text-slate-500 ml-2">(Admin) Laporan rekap keuangan & volume parkir</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    let currentToken = '';
+    let currentUser = null;
+    let checkedFeeData = null;
+
+    // Inisialisasi awal
+    window.addEventListener('DOMContentLoaded', () => {
+      quickLogin('petugas1');
+      loadPublicSlots();
+    });
+
+    function switchTab(tabId) {
+      ['sim', 'slots', 'owner', 'admin', 'docs'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const content = document.getElementById(`content-${t}`);
+        if (t === tabId) {
+          btn.className = 'py-2.5 px-4 font-semibold text-sm border-b-2 border-indigo-600 text-indigo-600 flex items-center';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'py-2.5 px-4 font-semibold text-sm text-slate-500 hover:text-slate-800 flex items-center';
+          content.classList.add('hidden');
+        }
+      });
+
+      if (tabId === 'slots') loadPublicSlots();
+      if (tabId === 'owner') loadOwnerOverview();
+      if (tabId === 'admin') switchAdminSubTab('tariffs');
+      if (tabId === 'sim') loadActiveParked();
+    }
+
+    async function quickLogin(username) {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password: 'password123' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          currentToken = data.data.token;
+          currentUser = data.data.user;
+          document.getElementById('authStatusBadge').innerHTML = `
+            <i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i>
+            ${currentUser.name} (${currentUser.role.toUpperCase()})
+          `;
+          loadActiveParked();
+        } else {
+          alert('Login gagal: ' + data.message);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function handleEntry(e) {
+      e.preventDefault();
+      const plateNumber = document.getElementById('entryPlate').value;
+      const vehicleTypeCode = document.getElementById('entryType').value;
+      const entryGate = document.getElementById('entryGate').value;
+
+      try {
+        const res = await fetch('/api/petugas/entry', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({ plateNumber, vehicleTypeCode, entryGate })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          document.getElementById('entryResult').classList.remove('hidden');
+          document.getElementById('entryReceiptText').textContent = result.data.thermalTicket;
+          document.getElementById('exitTicket').value = result.data.transaction.ticket_number;
+          document.getElementById('entryPlate').value = '';
+          loadActiveParked();
+          alert(`Sukses! ${result.message}\nPalang ${result.data.gate.gate} DIBUKA.`);
+        } else {
+          alert('Error: ' + result.message);
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+      }
+    }
+
+    async function checkExitTicket() {
+      const ticketNumber = document.getElementById('exitTicket').value;
+      if (!ticketNumber) return alert('Masukkan nomor tiket!');
+
+      try {
+        const res = await fetch('/api/petugas/check-ticket', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({ ticketNumber })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          checkedFeeData = result.data;
+          document.getElementById('feeBox').classList.remove('hidden');
+          document.getElementById('lblEntryTime').textContent = result.data.entryTime;
+          document.getElementById('lblDuration').textContent = result.data.duration;
+          document.getElementById('lblTotalCost').textContent = `Rp ${Number(result.data.billing.totalCost).toLocaleString('id-ID')}`;
+          document.getElementById('payAmount').value = result.data.billing.totalCost;
+        } else {
+          alert('Error: ' + result.message);
+        }
+      } catch (err) {
+        alert('Gagal cek tiket: ' + err.message);
+      }
+    }
+
+    async function confirmExitPayment() {
+      if (!checkedFeeData) return alert('Silakan periksa tiket terlebih dahulu.');
+
+      const ticketNumber = checkedFeeData.ticketNumber;
+      const paymentMethod = document.getElementById('payMethod').value;
+      const amountPaid = document.getElementById('payAmount').value;
+
+      try {
+        const res = await fetch('/api/petugas/confirm-payment', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({ ticketNumber, paymentMethod, amountPaid })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          document.getElementById('exitResult').classList.remove('hidden');
+          document.getElementById('exitReceiptText').textContent = result.data.thermalReceipt;
+          document.getElementById('feeBox').classList.add('hidden');
+          document.getElementById('exitTicket').value = '';
+          checkedFeeData = null;
+          loadActiveParked();
+          alert(`Sukses! ${result.message}\nKembalian: Rp ${Number(result.data.payment.changeReturned).toLocaleString('id-ID')}`);
+        } else {
+          alert('Error: ' + result.message);
+        }
+      } catch (err) {
+        alert('Gagal konfirmasi bayar: ' + err.message);
+      }
+    }
+
+    async function loadActiveParked() {
+      try {
+        const res = await fetch('/api/petugas/active', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const result = await res.json();
+        const tbody = document.getElementById('tblActiveParked');
+
+        if (result.success && result.data.items.length > 0) {
+          tbody.innerHTML = result.data.items.map(item => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-semibold text-indigo-700">${item.ticket_number}</td>
+              <td class="py-2.5 px-3 font-bold">${item.plate_number}</td>
+              <td class="py-2.5 px-3">${item.vehicle_type_name}</td>
+              <td class="py-2.5 px-3">${item.area_name || '-'}</td>
+              <td class="py-2.5 px-3 text-slate-500">${item.entry_time}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="selectTicketForExit('${item.ticket_number}')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded text-xs font-semibold">
+                  Proses Keluar
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        } else {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-slate-400">Tidak ada kendaraan yang sedang parkir saat ini.</td></tr>';
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function selectTicketForExit(tck) {
+      document.getElementById('exitTicket').value = tck;
+      checkExitTicket();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadPublicSlots() {
+      try {
+        const res = await fetch('/api/public/slots');
+        const result = await res.json();
+        const container = document.getElementById('slotCardsContainer');
+
+        if (result.success) {
+          container.innerHTML = result.data.areas.map(area => {
+            const pct = Math.round((area.occupied_slots / area.total_capacity) * 100);
+            const isFull = area.available_slots <= 0;
+            return `
+              <div class="border rounded-xl p-4 ${isFull ? 'bg-red-50 border-red-200' : 'bg-white border-slate-200'}">
+                <div class="flex justify-between items-start mb-2">
+                  <h4 class="font-bold text-sm text-slate-800">${area.area_name}</h4>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded ${isFull ? 'bg-red-200 text-red-800' : 'bg-emerald-100 text-emerald-800'}">
+                    ${isFull ? 'PENUH' : 'TERSEDIA'}
+                  </span>
+                </div>
+                <div class="text-xs text-slate-500 mb-3">Tipe: <b>${area.vehicle_type_name}</b></div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span>Terisi: <b>${area.occupied_slots}</b> / ${area.total_capacity}</span>
+                  <span class="font-bold ${isFull ? 'text-red-600' : 'text-emerald-600'}">Sisa: ${area.available_slots}</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                  <div class="${pct > 80 ? 'bg-red-500' : 'bg-indigo-600'} h-2 rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadOwnerOverview() {
+      try {
+        const res = await fetch('/api/owner/overview', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          const m = result.data.metrics;
+          document.getElementById('ownerTodayRev').textContent = `Rp ${Number(m.today.revenue).toLocaleString('id-ID')}`;
+          document.getElementById('ownerTodayVeh').textContent = `${m.today.vehicles} Kendaraan Selesai`;
+          document.getElementById('ownerMonthRev').textContent = `Rp ${Number(m.thisMonth.revenue).toLocaleString('id-ID')}`;
+          document.getElementById('ownerMonthVeh').textContent = `${m.thisMonth.vehicles} Kendaraan Selesai`;
+          document.getElementById('ownerParkedCount').textContent = m.currentParkedVehicles;
+          document.getElementById('ownerOccupancyPct').textContent = m.occupancyPercentage;
+          document.getElementById('ownerCapacityInfo').textContent = `${m.totalOccupiedSlots} / ${m.totalCapacity} Slot Terisi`;
+
+          const trendTbody = document.getElementById('tblTrend7Days');
+          if (result.data.last7DaysTrend.length > 0) {
+            trendTbody.innerHTML = result.data.last7DaysTrend.map(row => `
+              <tr>
+                <td class="py-2 px-3 font-semibold">${row.date}</td>
+                <td class="py-2 px-3">${row.vehicle_count} unit</td>
+                <td class="py-2 px-3 font-bold text-emerald-600">Rp ${Number(row.daily_revenue).toLocaleString('id-ID')}</td>
+              </tr>
+            `).join('');
+          } else {
+            trendTbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-400">Belum ada transaksi keluar yang tercatat 7 hari terakhir.</td></tr>';
+          }
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function switchAdminSubTab(sub) {
+      const container = document.getElementById('adminSubContent');
+      if (sub === 'tariffs') {
+        const res = await fetch('/api/admin/tariffs', { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        const data = await res.json();
+        if (data.success) {
+          container.innerHTML = `
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 border-b">
+                <tr><th>Nama</th><th>Kode</th><th>Tarif Dasar</th><th>Tarif /Jam</th><th>Denda Hilang</th><th>Grace Period</th></tr>
+              </thead>
+              <tbody class="divide-y">
+                ${data.data.map(t => `
+                  <tr>
+                    <td class="py-2 px-2 font-bold">${t.name}</td>
+                    <td class="py-2 px-2 text-indigo-700">${t.code}</td>
+                    <td class="py-2 px-2">Rp ${t.base_rate.toLocaleString('id-ID')}</td>
+                    <td class="py-2 px-2">Rp ${t.hourly_rate.toLocaleString('id-ID')}</td>
+                    <td class="py-2 px-2 text-red-600">Rp ${t.lost_ticket_penalty.toLocaleString('id-ID')}</td>
+                    <td class="py-2 px-2">${t.grace_period_mins} Menit</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      } else if (sub === 'users') {
+        const res = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        const data = await res.json();
+        if (data.success) {
+          container.innerHTML = `
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 border-b">
+                <tr><th>ID</th><th>Username</th><th>Nama</th><th>Role</th><th>No. Telp</th><th>Status</th></tr>
+              </thead>
+              <tbody class="divide-y">
+                ${data.data.map(u => `
+                  <tr>
+                    <td class="py-2 px-2">${u.id}</td>
+                    <td class="py-2 px-2 font-bold text-indigo-700">${u.username}</td>
+                    <td class="py-2 px-2">${u.name}</td>
+                    <td class="py-2 px-2 uppercase font-semibold">${u.role}</td>
+                    <td class="py-2 px-2">${u.phone || '-'}</td>
+                    <td class="py-2 px-2 font-semibold ${u.is_active ? 'text-emerald-600' : 'text-red-500'}">${u.is_active ? 'Aktif' : 'Nonaktif'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      } else if (sub === 'reports') {
+        const res = await fetch('/api/admin/report', { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        const data = await res.json();
+        if (data.success) {
+          container.innerHTML = `
+            <div class="space-y-4">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="border rounded-lg p-3 bg-slate-50">Total Kendaraan: <b>${data.data.summary.totalVehicles}</b></div>
+                <div class="border rounded-lg p-3 bg-slate-50">Total Pendapatan: <b class="text-emerald-600">Rp ${data.data.summary.totalRevenue.toLocaleString('id-ID')}</b></div>
+                <div class="border rounded-lg p-3 bg-slate-50">Rata-rata Durasi: <b>${data.data.summary.avgDurationMinutes} menit</b></div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
